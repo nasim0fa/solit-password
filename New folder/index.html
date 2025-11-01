@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>শক্তিশালী পাসওয়ার্ড জেনারেটর — Nasim</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#60a5fa; --muted:#94a3b8;
+      --success:#34d399; --danger:#fb7185; --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background: linear-gradient(180deg,#020617 0%, #081026 100%); color:#e6eef8;
+      padding:28px;
+    }
+    .card{
+      width:100%; max-width:900px; background:linear-gradient(180deg,var(--card), #071428 120%);
+      border-radius:14px; padding:22px; box-shadow: 0 10px 30px rgba(2,6,23,0.7); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted);font-size:13px}
+    .row{display:flex; gap:12px; flex-wrap:wrap}
+    .col{flex:1; min-width:220px}
+    label{display:block;font-size:13px;color:var(--muted); margin-bottom:6px}
+    input[type="number"], select {
+      width:100%; padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);
+      background:var(--glass); color:inherit; font-size:14px;
+    }
+    .options{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px}
+    .opt{
+      display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.02); padding:8px 10px; border-radius:8px;
+      border:1px solid rgba(255,255,255,0.02);
+      cursor:pointer; user-select:none;
+    }
+    .opt input{width:16px;height:16px}
+    .actions{display:flex; gap:10px; margin-top:12px}
+    button{
+      padding:10px 14px; border-radius:10px; border:0; cursor:pointer; font-weight:600;
+    }
+    .btn-primary{background:var(--accent); color:#041426}
+    .btn-ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.03)}
+    .output{
+      margin-top:16px; display:flex; gap:10px; align-items:center; background:rgba(255,255,255,0.02);
+      padding:12px; border-radius:10px; border:1px dashed rgba(255,255,255,0.03); font-family: "Courier New", monospace;
+      word-break:break-all;
+    }
+    .right{
+      display:flex; flex-direction:column; gap:8px; min-width:220px;
+    }
+    .meter{
+      height:12px; background:rgba(255,255,255,0.04); border-radius:8px; overflow:hidden;
+    }
+    .meter > span{display:block;height:100%; width:0%; background:linear-gradient(90deg,#34d399,#60a5fa); transition:width .25s ease}
+    .meta{font-size:13px;color:var(--muted)}
+    .small{font-size:12px;color:var(--muted)}
+    .copy-btn{padding:8px 10px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:var(--muted); cursor:pointer}
+    footer{margin-top:16px;color:var(--muted); font-size:12px; text-align:right}
+    .note{font-size:12px;color:#cbd5e1;margin-top:8px}
+    @media(max-width:720px){
+      .row{flex-direction:column}
+      .right{min-width:unset}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="title">
+    <h1 id="title">শক্তিশালী পাসওয়ার্ড জেনারেটর</h1>
+    <p class="lead">নিরাপদ র‍্যান্ডম পাসওয়ার্ড তৈরি করে। `crypto.getRandomValues()` ব্যবহার করে — ব্রাউজারের ক্রিপ্টো-সেফ RNG।</p>
+
+    <div class="row">
+      <div class="col">
+        <label>পাসওয়ার্ড দৈর্ঘ্য (4–128)</label>
+        <input id="length" type="number" min="4" max="128" value="20" />
+
+        <div class="note">অপশনগুলো সিলেক্ট করুন:</div>
+        <div class="options" style="margin-top:8px">
+          <label class="opt"><input id="lower" type="checkbox" checked /> ছোটে অক্ষর (a–z)</label>
+          <label class="opt"><input id="upper" type="checkbox" checked /> বড় অক্ষর (A–Z)</label>
+          <label class="opt"><input id="numbers" type="checkbox" checked /> সংখ্যা (0–9)</label>
+          <label class="opt"><input id="symbols" type="checkbox" checked /> চিহ্ন (!@#...)</label>
+        </div>
+
+        <div class="note" style="margin-top:10px">অতিরিক্ত:</div>
+        <div class="options">
+          <label class="opt"><input id="no-ambiguous" type="checkbox" /> অস্পষ্ট অক্ষর বাদ দিন (I, l, 1, O, 0)</label>
+          <label class="opt"><input id="pronounceable" type="checkbox" /> উচ্চারণ-সম্ভব (মানুষের মতো দেখতে কিন্তু কম সিকিউর)</label>
+        </div>
+
+        <div class="actions">
+          <button id="generate" class="btn-primary">জেনারেট</button>
+          <button id="copy" class="btn-ghost">কপি</button>
+          <button id="regen" class="btn-ghost">আবার</button>
+        </div>
+
+        <div class="output" aria-live="polite" id="output" style="margin-top:12px">
+          <div id="pw" style="flex:1">— এখানে পাসওয়ার্ড দেখাবে —</div>
+          <button class="copy-btn" id="quick-copy" title="Copy">📋</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="meta">Entropy: <strong id="entropy">—</strong> bits &nbsp; • &nbsp;Estimated crack time: <strong id="crack">—</strong></div>
+          <div class="meter" style="margin-top:8px"><span id="meter-bar" style="width:0%"></span></div>
+          <div class="small" style="margin-top:6px">Assumes attacker tries 1 billion (10⁹) guesses/sec. Higher entropy = harder to crack.</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div style="background:rgba(255,255,255,0.02);padding:12px;border-radius:10px">
+          <div class="meta">কাজের ব্যাখ্যা</div>
+          <p class="small">এই জেনারেটর ক্রিপ্টো-গ্রাফিকালি সুরক্ষিত র‍্যান্ডম নম্বর ব্যবহার করে। যদি আপনি "উচ্চারণ-সম্ভব" চালু করেন, এটি কিছু অংশ শব্দের মতো বানাবে (তবে সে ক্ষেত্রে নিরাপত্তা কমতে পারে)।</p>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.02);padding:12px;border-radius:10px">
+          <div class="meta">প্রস্তাব</div>
+          <ul class="small" style="padding-left:16px;margin:8px 0 0 0">
+            <li>প্রতিটি অ্যাকাউন্টে আলাদা পাসওয়ার্ড ব্যবহার করুন।</li>
+            <li>পাসওয়ার্ড ম্যানেজার ব্যবহার করুন — দীর্ঘ ও র‍্যান্ডম পাসওয়ার্ড স্মরণ রাখা সহজ হয়।</li>
+            <li>2FA (দুই-স্তরের যাচাইকরণ) চালু করুন যেখানে সম্ভব।</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <footer>Built with secure RNG • Showed estimates at 10⁹ guesses/sec</footer>
+  </div>
+
+  <script>
+  // Character pools
+  const POOLS = {
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    numbers: "0123456789",
+    symbols: "!@#$%^&*()-_=+[]{}|;:,.<>?/`~"
+  };
+
+  // elements
+  const el = id => document.getElementById(id);
+  const lengthInput = el('length');
+  const lowerCb = el('lower'), upperCb = el('upper'), numbersCb = el('numbers'), symbolsCb = el('symbols');
+  const noAmb = el('no-ambiguous'), pronounceable = el('pronounceable');
+  const generateBtn = el('generate'), copyBtn = el('copy'), regenBtn = el('regen');
+  const output = el('pw'), entropyEl = el('entropy'), crackEl = el('crack'), meterBar = el('meter-bar');
+  const quickCopy = el('quick-copy');
+
+  // ambiguous chars to remove if option set
+  const AMBIG = "Il1O0";
+
+  // secure random integer in [0, max)
+  function secureRandomInt(max) {
+    if (max <= 0) return 0;
+    // use crypto.getRandomValues for secure randomness
+    const uint32 = crypto.getRandomValues(new Uint32Array(1))[0];
+    // scale down to range
+    return Math.floor((uint32 / 0x100000000) * max);
+  }
+
+  // pick random char from string
+  function pick(str) {
+    return str.charAt(secureRandomInt(str.length));
+  }
+
+  // build pool string
+  function buildPool() {
+    let pool = "";
+    if (lowerCb.checked) pool += POOLS.lower;
+    if (upperCb.checked) pool += POOLS.upper;
+    if (numbersCb.checked) pool += POOLS.numbers;
+    if (symbolsCb.checked) pool += POOLS.symbols;
+    if (noAmb.checked) {
+      pool = pool.split('').filter(c => !AMBIG.includes(c)).join('');
+    }
+    return pool;
+  }
+
+  // generate pronounceable-ish chunk (consonant+vowel pattern)
+  const VOW = "aeiou";
+  const CONS = "bcdfghjklmnpqrstvwxyz";
+  function pronounceableChunk(len) {
+    let s = "";
+    for (let i = 0; i < len; i++) {
+      if (i % 2 === 0) s += CONS.charAt(secureRandomInt(CONS.length));
+      else s += VOW.charAt(secureRandomInt(VOW.length));
+    }
+    return s;
+  }
+
+  // main generate
+  function generatePassword() {
+    const L = Math.min(128, Math.max(4, parseInt(lengthInput.value) || 12));
+    const pool = buildPool();
+    if (!pool) {
+      alert("কমপক্ষে একটি ক্যাটাগরি সিলেক্ট করুন (lower/upper/numbers/symbols).");
+      return;
+    }
+
+    let pw = "";
+    if (pronounceable.checked) {
+      // make pronounceable-ish but still inject random chars from pool
+      // create about 70% pronounceable chunks + some random chars
+      const pronounceableCount = Math.floor(L * 0.7);
+      const randomCount = L - pronounceableCount;
+      // build pronounceable part (in short chunks)
+      while (pw.length < pronounceableCount) {
+        const chunkLen = Math.min(4, pronounceableCount - pw.length);
+        pw += pronounceableChunk(chunkLen);
+      }
+      // append fully-random chars to reach length (ensures randomness)
+      for (let i = 0; i < randomCount; i++) pw += pick(pool);
+      // shuffle characters securely
+      pw = shuffleString(pw).slice(0, L);
+    } else {
+      // fully random from pool
+      for (let i = 0; i < L; i++) pw += pick(pool);
+    }
+
+    output.textContent = pw;
+    updateMetrics(pw, pool.length);
+  }
+
+  // Fisher-Yates shuffle using secure RNG
+  function shuffleString(s) {
+    const arr = s.split('');
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = secureRandomInt(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr.join('');
+  }
+
+  // compute entropy and crack time
+  function updateMetrics(pw, poolSize) {
+    // entropy bits = length * log2(poolSize)
+    const L = pw.length;
+    const bitsPerChar = poolSize > 1 ? Math.log2(poolSize) : 0;
+    const entropy = L * bitsPerChar;
+    // display rounded to 2 decimals
+    entropyEl.textContent = entropy ? entropy.toFixed(2) : "—";
+
+    // assume attacker tries guesses/sec
+    const guessesPerSec = 1e9; // 1 billion per sec
+    // average guesses to find password (brute force) ~ 0.5 * poolSize^L
+    // time_seconds = 0.5 * (poolSize ** L) / guessesPerSec
+    // but poolSize ** L can overflow JS for big values; use exponentiation via logs:
+    // log10(time_seconds) = log10(0.5) + L*log10(poolSize) - log10(guessesPerSec)
+    let timeHuman = "—";
+    if (poolSize > 1 && entropy > 0) {
+      const log10 = Math.log10;
+      const log10_time = Math.log10(0.5) + L * log10(poolSize) - log10(guessesPerSec);
+      // convert log10_time to human readable
+      const seconds = Math.pow(10, log10_time);
+      timeHuman = secondsToHuman(seconds);
+    }
+    crackEl.textContent = timeHuman;
+
+    // update meter (entropy / 256 bits cap for display)
+    const cap = 256;
+    const pct = Math.min(100, (entropy / cap) * 100);
+    meterBar.style.width = pct + "%";
+  }
+
+  function secondsToHuman(seconds) {
+    // seconds can be extremely small or huge; format smartly
+    if (!isFinite(seconds) || seconds <= 0) return "instantly";
+    const units = [
+      {s: 60, name: "sec"},
+      {s: 60, name: "min"},
+      {s: 24, name: "hours"},
+      {s: 365, name: "days"},
+      {s: 1000, name: "years"},
+    ];
+    let value = seconds;
+    let u = "sec";
+    for (let i = 0; i < units.length; i++) {
+      if (value < units[i].s) break;
+      value = value / units[i].s;
+      u = units[i].name;
+    }
+    // if still huge, show in scientific notation years
+    if (u === "years" && value >= 1000) {
+      const years = seconds / (60*60*24*365);
+      if (years >= 1e9) return (years / 1e9).toFixed(2) + " billion years";
+      if (years >= 1e6) return (years / 1e6).toFixed(2) + " million years";
+      if (years >= 1000) return (years / 1000).toFixed(2) + " thousand years";
+      return years.toFixed(2) + " years";
+    }
+    // otherwise show rounded
+    if (value < 1) return Math.max(value, 0.001).toFixed(3) + " " + u;
+    if (value < 10) return value.toFixed(2) + " " + u;
+    return Math.round(value) + " " + u;
+  }
+
+  // copy utility
+  async function copyToClipboard() {
+    const text = output.textContent.trim();
+    if (!text) return alert("কোনো পাসওয়ার্ড নেই কপি করার জন্য।");
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("কপি করা হয়েছে ✅");
+    } catch (e) {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      alert("কপি করা হয়েছে (fallback) ✅");
+    }
+  }
+
+  // quick copy button
+  quickCopy.addEventListener('click', copyToClipboard);
+  copyBtn.addEventListener('click', copyToClipboard);
+
+  // generate on click
+  generateBtn.addEventListener('click', generatePassword);
+
+  // regen repeats last options
+  regenBtn.addEventListener('click', generatePassword);
+
+  // generate initial
+  generatePassword();
+
+  // small accessibility: enter key on length triggers generate
+  lengthInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') generatePassword();
+  });
+  </script>
+</body>
+</html>
